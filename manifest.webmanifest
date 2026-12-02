@@ -1,0 +1,17 @@
+{
+  "name": "शिक्षक साथी",
+  "short_name": "शिक्षक साथी",
+  "description": "शिक्षकों का अपना निजी डिजिटल कार्यक्षेत्र: पाठ-टीका, प्रश्न पत्र, GPS कैमरा, स्कैनर और डायरी।",
+  "lang": "hi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ee",
+  "theme_color": "#1f5a3d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
