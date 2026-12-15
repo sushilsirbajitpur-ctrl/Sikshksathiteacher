@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>क्विज़ | शिक्षक साथी</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4f1;--card:#fff;--ink:#15281f;--mute:#566b61;--board:#1e5b46;--chalk:#ffd84d;--line:#c5d8cf;--ok:#d7f2df;--no:#fde0dc;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101b16;--card:#192a22;--ink:#eaf4ee;--mute:#a3bcb0;--line:#34503f;--ok:#1f4a30;--no:#57291f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Baloo 2","Noto Sans Devanagari",sans-serif}
+header{background:var(--board);color:#fff;padding:14px 16px;border-bottom:6px solid var(--chalk)}
+header h1{margin:0;font-size:21px}
+main{max-width:600px;margin:auto;padding:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+input,select,button{font:inherit;width:100%;border-radius:12px;padding:12px 14px;margin:6px 0}
+input,select{border:2px solid var(--line);background:var(--card);color:var(--ink)}
+button{border:2px solid var(--board);background:var(--board);color:#fff;font-weight:700;cursor:pointer}
+button.alt,button.opt{background:var(--card);color:var(--ink)}
+button.opt{text-align:left;font-weight:500;border-color:var(--line)}
+button.opt.sel{background:var(--chalk);color:#15281f;border-color:#15281f}
+button:focus-visible,input:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+.row{display:flex;gap:10px}
+.mute{color:var(--mute);font-size:16px}
+.ans{border-radius:10px;padding:8px 12px;margin-top:8px}
+.ok{background:var(--ok)}.no{background:var(--no)}
+.score{font-size:44px;font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+<header><h1 id="title">क्विज़</h1></header>
+<main id="app"><div class="card">क्विज़ खुल रहा है…</div></main>
+<script>
+var SB="https://jsxqioaendqjdqdnqysc.supabase.co",KEY="sb_publishable_j2Sm4mC4iTf8_5JO6nQz7g_5p50EcVt";
+var API="https://shikshak-quiz-api.sushilsirbajitpur.workers.dev";
+var C=new URLSearchParams(location.search).get("c");
+var Q=null,pick=[],n=0,who={name:"",roll:"",cls:""};
+var app=document.getElementById("app");
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function view(h){app.innerHTML=h;window.scrollTo(0,0)}
+
+async function loadClass(){
+  if(!/^[a-z0-9]{8}$/.test(C))return view('<div class="card">लिंक अधूरा है। शिक्षक से पूरा लिंक माँगिए।</div>');
+  try{
+    var r=await fetch(API+"/q/"+C);
+    var d=await r.json();
+    if(!r.ok)return view('<div class="card">'+esc(d.error||"लिंक नहीं खुला।")+'</div>');
+    Q=d;Q.subject="";
+  }catch(e){return view('<div class="card">क्विज़ नहीं खुला। इंटरनेट देखिए।<button onclick="loadClass()">फिर कोशिश करें</button></div>')}
+  document.getElementById("title").textContent=Q.title;
+  start();
+}
+async function load(){
+  if(C)return loadClass();
+  var id=new URLSearchParams(location.search).get("id");
+  if(!/^\d+$/.test(id||""))return view('<div class="card">लिंक अधूरा है। शिक्षक से पूरा लिंक माँगिए।</div>');
+  try{
+    var r=await fetch(SB+"/rest/v1/quizzes?select=title,class_name,subject,questions&status=eq.published&id=eq."+id,{headers:{apikey:KEY}});
+    if(!r.ok)throw 0;
+    Q=(await r.json())[0];
+  }catch(e){return view('<div class="card">क्विज़ नहीं खुला। इंटरनेट देखिए।<button onclick="load()">फिर कोशिश करें</button></div>')}
+  if(!Q||!(Q.questions||[]).length)return view('<div class="card">यह क्विज़ अभी उपलब्ध नहीं है।</div>');
+  document.getElementById("title").textContent=Q.title;
+  start();
+}
+
+function start(){
+  if(C){
+    var opts="";for(var i=Q.roll_from;i<=Q.roll_to;i++)opts+='<option value="'+i+'">'+i+'</option>';
+    return view('<div class="card"><p>कक्षा '+esc(Q.class_name)+', '+Q.questions.length+' प्रश्न</p>'+
+    '<label>अपना रोल नंबर चुनिए<select id="rl"><option value="">— चुनिए —</option>'+opts+'</select></label>'+
+    '<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="cs" style="width:auto;margin-top:6px">'+
+    '<span>यह अभ्यास स्वैच्छिक है। मेरे अभिभावक की अनुमति है।</span></label>'+
+    '<div id="er" class="mute"></div><button onclick="begin()">क्विज़ शुरू करें</button>'+
+    '<p class="mute">सिर्फ़ कक्षा और रोल नंबर दर्ज होता है, नाम नहीं।</p></div>');
+  }
+  view('<div class="card"><p>कक्षा '+esc(Q.class_name)+', '+esc(Q.subject)+', '+Q.questions.length+' प्रश्न</p>'+
+  '<input id="nm" placeholder="अपना नाम" maxlength="40" value="'+esc(who.name)+'">'+
+  '<input id="rl" placeholder="रोल नंबर" inputmode="numeric" maxlength="6" value="'+esc(who.roll)+'">'+
+  '<input id="cl" placeholder="कक्षा" maxlength="10" value="'+esc(who.cls)+'">'+
+  '<div id="er" class="mute"></div><button onclick="begin()">क्विज़ शुरू करें</button>'+
+  '<p class="mute">नाम और रोल नंबर कहीं सहेजे नहीं जाते।</p></div>');
+}
+function begin(){
+  if(C){
+    var rv=document.getElementById("rl").value;
+    if(!rv){document.getElementById("er").textContent="पहले अपना रोल नंबर चुनिए।";return}
+    if(!document.getElementById("cs").checked){document.getElementById("er").textContent="अनुमति वाले डिब्बे पर टिक लगाइए।";return}
+    who={name:"",roll:rv,cls:Q.class_name};pick=Q.questions.map(function(){return -1});n=0;return ask();
+  }
+  who={name:document.getElementById("nm").value.trim(),roll:document.getElementById("rl").value.trim(),cls:document.getElementById("cl").value.trim()};
+  if(!who.name){document.getElementById("er").textContent="पहले अपना नाम लिखिए।";return}
+  pick=Q.questions.map(function(){return -1});n=0;ask();
+}
+
+function ask(){
+  var q=Q.questions[n],last=n===Q.questions.length-1;
+  view('<div class="card"><div class="mute">प्रश्न '+(n+1)+' / '+Q.questions.length+'</div><p><b>'+esc(q.q)+'</b></p>'+
+  q.o.map(function(o,i){return'<button class="opt'+(pick[n]===i?" sel":"")+'" aria-pressed="'+(pick[n]===i)+'" onclick="choose('+i+')">'+esc(o)+'</button>'}).join("")+
+  '<p class="mute">उत्तर नहीं पता? आगे बढ़ जाइए।</p></div><div class="row">'+
+  (n?'<button class="alt" onclick="n--;ask()">पीछे</button>':'')+
+  (last?'<button onclick="check()">सबमिट करें</button>':'<button onclick="n++;ask()">आगे</button>')+'</div>');
+}
+function choose(i){pick[n]=i;var y=window.scrollY;ask();window.scrollTo(0,y)}
+
+function check(){
+  var left=pick.filter(function(p){return p<0}).length;
+  if(!left)return fin();
+  view('<div class="card"><p><b>'+left+' प्रश्न का उत्तर बाकी है।</b></p><button class="alt" onclick="n=pick.indexOf(-1);ask()">बाकी प्रश्न देखें</button><button onclick="fin()">ऐसे ही सबमिट करें</button></div>');
+}
+async function fin(){
+  if(!C)return result();
+  view('<div class="card">जमा हो रहा है…</div>');
+  try{
+    var r=await fetch(API+"/q/"+C+"/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({roll:parseInt(who.roll),answers:pick,consent:true})});
+    var d=await r.json();
+    if(!r.ok)return view('<div class="card">'+esc(d.error||"जमा नहीं हुआ।")+'<button onclick="fin()">फिर कोशिश करें</button></div>');
+    Q.questions.forEach(function(q,i){q.a=d.review[i].a;q.e=d.review[i].e});
+    result();
+  }catch(e){view('<div class="card">जमा नहीं हुआ। इंटरनेट देखिए।<button onclick="fin()">फिर कोशिश करें</button></div>')}
+}
+function score(){return Q.questions.filter(function(q,i){return pick[i]===q.a}).length}
+function result(){
+  var s=score(),t=Q.questions.length;
+  view('<div class="card"><div>'+(who.name?esc(who.name)+", ":"")+(who.roll?"रोल "+esc(who.roll):"")+'</div><div class="score">'+s+' / '+t+'</div>'+
+  '<button onclick="review()">उत्तर रिव्यू करें</button>'+(C?"":'<button class="alt" onclick="share()">WhatsApp पर भेजें</button>')+'<button class="alt" onclick="start()">फिर से अभ्यास करें</button></div>');
+}
+function review(){
+  view('<button onclick="result()">अंक पर वापस</button>'+Q.questions.map(function(q,i){
+    var p=pick[i],ok=p===q.a;
+    return'<div class="card"><b>'+(i+1)+'. '+esc(q.q)+'</b><div class="ans '+(ok?"ok":"no")+'">'+(ok?"✓ सही: ":"✗ आपका उत्तर: ")+(p<0?"नहीं दिया":esc(q.o[p]))+'</div>'+
+    (ok?"":'<div class="ans ok">सही उत्तर: '+esc(q.o[q.a])+'</div>')+
+    (q.e?'<p class="mute">'+esc(q.e)+'</p>':"")+'</div>';
+  }).join("")+'<button onclick="result()">अंक पर वापस</button>');
+}
+function share(){
+  var wrong=[];Q.questions.forEach(function(q,i){if(pick[i]!==q.a)wrong.push(i+1)});
+  var m="क्विज़: "+Q.title+"\nनाम: "+who.name+(who.roll?"\nरोल: "+who.roll:"")+(who.cls?"\nकक्षा: "+who.cls:"")+"\nअंक: "+score()+"/"+Q.questions.length+(wrong.length?"\nदोहराने वाले प्रश्न: "+wrong.join(", "):"");
+  window.open("https://wa.me/?text="+encodeURIComponent(m),"_blank");
+}
+load();
+</script>
+</body>
+</html>
