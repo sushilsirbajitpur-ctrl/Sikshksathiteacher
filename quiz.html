@@ -81,7 +81,7 @@ function start(){
     '<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="cs" style="width:auto;margin-top:6px">'+
     '<span>यह अभ्यास स्वैच्छिक है। मेरे अभिभावक की अनुमति है।</span></label>'+
     '<div id="er" class="mute"></div><button onclick="begin()">क्विज़ शुरू करें</button>'+
-    '<p class="mute">सिर्फ़ कक्षा और रोल नंबर दर्ज होता है, नाम नहीं।</p></div>');
+    '<p class="mute">सिर्फ़ कक्षा, रोल नंबर और अंक दर्ज होते हैं, नाम नहीं।</p></div>');
   }
   view('<div class="card"><p>कक्षा '+esc(Q.class_name)+', '+esc(Q.subject)+', '+Q.questions.length+' प्रश्न</p>'+
   '<input id="nm" placeholder="अपना नाम" maxlength="40" value="'+esc(who.name)+'">'+
@@ -129,11 +129,14 @@ async function fin(){
     result();
   }catch(e){view('<div class="card">जमा नहीं हुआ। इंटरनेट देखिए।<button onclick="fin()">फिर कोशिश करें</button></div>')}
 }
+function cheer(s,t){var p=t?s/t:0,i=p===1?0:p>=0.75?1:p>=0.4?2:3;
+  return (EN?["🏆 Congratulations! All answers are correct!","🎉 Well done! Very good work!","👍 Good effort! A little more practice and you will do even better.","🌱 Well done for trying! Check the answers and try again."]
+  :["🏆 बहुत-बहुत बधाई! आपके सभी उत्तर सही हैं!","🎉 बधाई! आपने बहुत अच्छा किया!","👍 अच्छा प्रयास! थोड़ा और अभ्यास करें, और भी अच्छा करेंगे।","🌱 कोशिश करने के लिए शाबाश! उत्तर देखकर फिर से अभ्यास करें।"])[i]}
 function score(){return Q.questions.filter(function(q,i){return pick[i]===q.a}).length}
 function result(){
   cur=result;
   var s=score(),t=Q.questions.length;
-  view('<div class="card"><div>'+(who.name?esc(who.name)+", ":"")+(who.roll?"रोल "+esc(who.roll):"")+'</div><div class="score">'+s+' / '+t+'</div>'+
+  view('<div class="card"><div>'+(who.name?esc(who.name)+", ":"")+(who.roll?"रोल "+esc(who.roll):"")+'</div><div class="score">'+s+' / '+t+'</div><p style="text-align:center;font-weight:700">'+cheer(s,t)+'</p>'+
   '<button onclick="review()">उत्तर रिव्यू करें</button>'+(C?"":'<button class="alt" onclick="share()">WhatsApp पर भेजें</button>')+'<button class="alt" onclick="start()">फिर से अभ्यास करें</button></div>');
 }
 function review(){
